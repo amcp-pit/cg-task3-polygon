@@ -1,3 +1,4 @@
+
 #include <iostream>
 #include "rgbimage.h"
 
@@ -5,35 +6,89 @@ int main(int argc, char* argv[]) {
     if (argc < 3) {
         return 1;
     }
+
     std::ifstream inFile(argv[1]);
     if (!inFile) {
         return 2;
     }
 
-	try {
-/*
-		// Пример построения изображения 800х600 пикселей. 
-		// Координаты левого верхнего угла изображения (0,0).
-		// Координаты правого нижнего угла изображения (799, 599).
-		// В центре изображения нарисовать квадрат 200 на 200 пикселей белого цвета
+    try {
+        unsigned int width, height;
+        inFile >> width >> height;
 
-		rgbImg img(800, 600);        // Задаем изображение width=800px, height=600px
-		RGB white{ 255, 255, 255 };  // Задаем цвет в модели RGB (по 1 байту на канал).
+        RGB color;
+        inFile >> color.Red >> color.Green >> color.Blue;
 
-		for (int row = 200; row < 400; ++row)
-			for (int col = 300; col < 500; ++col)
-				img.get(col, row) = white;  // Пиксель в строке row, столбце col красим в белый цвет
-		
-		// Сохраняем изображения в BMP-файл 
-		img.save("white_square.bmp");
-*/
-	}
-	catch (std::exception& e) {
-		std::cout << "Error. " << e.what() << std::endl;
-	}
-	catch (...) {
-		std::cout << "Unknown error. " << std::endl;
-	}
+        const int MAX = 1000;
+        int x[MAX], y[MAX];
+        int n = 0;
+
+        
+        while (n < MAX && inFile >> x[n] >> y[n]) {
+            n++;
+        }
+
+        rgbImg img(width, height);
+
+        
+        for (int row = 0; row < (int)height; row++) {
+            double intersections[MAX];
+            int count = 0;
+
+            
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n;
+
+                if (y[i] == y[j]) {
+                    continue;
+                }
+
+                if (row >= (y[i] < y[j] ? y[i] : y[j]) &&
+                    row < (y[i] > y[j] ? y[i] : y[j])) {
+
+                    double crossX = x[i] +
+                        (double)(row - y[i]) * (x[j] - x[i]) /
+                        (y[j] - y[i]);
+
+                    intersections[count] = crossX;
+                    count++;
+                }
+            }
+
+            
+            for (int i = 0; i < count - 1; i++) {
+                for (int j = i + 1; j < count; j++) {
+                    if (intersections[i] > intersections[j]) {
+                        double temp = intersections[i];
+                        intersections[i] = intersections[j];
+                        intersections[j] = temp;
+                    }
+                }
+            }
+
+            
+            for (int i = 0; i + 1 < count; i += 2) {
+                int left = (int)intersections[i];
+                int right = (int)intersections[i + 1];
+
+                if (left < 0) left = 0;
+                if (right >= (int)width) right = width - 1;
+
+                for (int col = left; col <= right; col++) {
+                    img.get(col, row) = color;
+                }
+            }
+        }
+
+        img.save(argv[2]);
+    }
+    catch (std::exception& e) {
+        std::cout << "Error. " << e.what() << std::endl;
+    }
+    catch (...) {
+        std::cout << "Unknown error." << std::endl;
+    }
+
     inFile.close();
-	return 0;
+    return 0;
 }
